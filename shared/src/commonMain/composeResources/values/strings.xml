@@ -1,0 +1,4 @@
+<resources>
+    <string name="greeting_title">Hello!</string>
+    <string name="greeting_platform">Running on %1$s</string>
+</resources>

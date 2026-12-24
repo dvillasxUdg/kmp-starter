@@ -1,0 +1,31 @@
+# Gradle / Kotlin
+.gradle/
+.kotlin/
+build/
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+local.properties
+
+# Xcode
+xcuserdata/
+*.xcuserstate
+DerivedData/
+
+# Android
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Secretos y firma: nunca en Git
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
+keystore.properties
+.env
+.env.*
+iosApp/Configuration/Local.xcconfig

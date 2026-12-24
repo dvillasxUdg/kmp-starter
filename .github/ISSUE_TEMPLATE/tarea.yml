@@ -1,0 +1,17 @@
+name: Tarea
+description: Una función o mejora
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Objetivo
+      description: Qué se necesita y para qué.
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Listo cuando
+      placeholder: "- [ ] ..."
+    validations:
+      required: true

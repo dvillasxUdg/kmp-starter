@@ -1,0 +1,8 @@
+#include "../../version.xcconfig"
+
+// Tu Team ID de Apple va en Local.xcconfig, que no se sube a Git.
+TEAM_ID=
+BUNDLE_ID=com.dvx.kmpstarter
+APP_NAME=KMP Starter
+
+#include? "Local.xcconfig"

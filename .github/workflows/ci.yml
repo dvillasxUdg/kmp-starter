@@ -1,0 +1,94 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  android:
+    name: Calidad y Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - name: Estilo, pruebas, lint y compilación
+        run: >-
+          ./gradlew --continue
+          ktlintCheck
+          :shared:testAndroidHostTest
+          :androidApp:lintDebug
+          :androidApp:assembleDebug
+      - name: Guardar reportes si algo falla
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reportes-android
+          path: "**/build/reports/"
+      - name: Guardar APK de prueba
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apk-debug
+          path: androidApp/build/outputs/apk/debug/*.apk
+          retention-days: 7
+
+  ios:
+    name: iOS
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - name: Pruebas en el simulador
+        run: ./gradlew :shared:iosSimulatorArm64Test
+      - name: Compilar la app
+        run: >-
+          xcodebuild build
+          -project iosApp/iosApp.xcodeproj
+          -scheme iosApp
+          -configuration Debug
+          -destination 'generic/platform=iOS Simulator'
+          -derivedDataPath build/ios
+          ARCHS=arm64
+          CODE_SIGNING_ALLOWED=NO
+      - name: Abrir la app en el simulador
+        run: |
+          set -euo pipefail
+          udid=$(xcrun simctl list devices available --json \
+            | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl install "$udid" "build/ios/Build/Products/Debug-iphonesimulator/KMP Starter.app"
+          xcrun simctl launch "$udid" com.dvx.kmpstarter
+          sleep 15
+          xcrun simctl io "$udid" screenshot captura-ios.png
+          # Falla si la app se cerró después de abrir.
+          xcrun simctl spawn "$udid" launchctl list | grep com.dvx.kmpstarter
+      - name: Guardar captura
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: captura-ios
+          path: captura-ios.png
+          if-no-files-found: ignore
+          retention-days: 7
