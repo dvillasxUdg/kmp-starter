@@ -4,7 +4,9 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
@@ -28,8 +30,9 @@ internal data object HomeRoute
 @Serializable
 internal data object SettingsRoute
 
+/** [onThemeChange] permite a cada plataforma ajustar sus barras del sistema al tema elegido. */
 @Composable
-fun App() {
+fun App(onThemeChange: (theme: ThemeMode, darkTheme: Boolean) -> Unit = { _, _ -> }) {
     val viewModel = koinViewModel<SettingsViewModel>()
     val savedSettings by viewModel.settings.collectAsStateWithLifecycle()
     // Queda fuera de AppLocale para no perder la pantalla actual al cambiar el idioma.
@@ -43,8 +46,10 @@ fun App() {
             ThemeMode.Dark -> true
         }
 
+    val currentOnThemeChange by rememberUpdatedState(onThemeChange)
+    LaunchedEffect(settings.theme, darkTheme) { currentOnThemeChange(settings.theme, darkTheme) }
+
     AppTheme(darkTheme = darkTheme) {
-        SystemAppearance(theme = settings.theme, darkTheme = darkTheme)
         Surface(modifier = Modifier.fillMaxSize()) {
             // Espera los ajustes guardados para no mostrar un instante otro idioma.
             if (savedSettings != null) {

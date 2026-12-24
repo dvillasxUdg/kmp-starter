@@ -1,3 +1,4 @@
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import javax.xml.parsers.DocumentBuilderFactory
 
 plugins {
@@ -7,6 +8,13 @@ plugins {
     alias(libs.plugins.composeMultiplatform) apply false
     alias(libs.plugins.kotlinMultiplatform) apply false
     alias(libs.plugins.kotlinSerialization) apply false
+}
+
+subprojects {
+    tasks.withType<AbstractTestTask>().configureEach {
+        // Sin esto, el CI oculta el motivo de los fallos.
+        testLogging { exceptionFormat = TestExceptionFormat.FULL }
+    }
 }
 
 val ktlint = configurations.create("ktlint")
