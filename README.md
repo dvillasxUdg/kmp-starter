@@ -54,6 +54,12 @@ Las dos versiones se pueden instalar a la vez en el mismo teléfono.
 | `iosApp` | App de iOS |
 | `docs/adr` | Decisiones técnicas |
 
+Dentro de `shared`, el código de libros vive en `books`. El resto (`network`, `settings`, `di`) es reutilizable en otras apps.
+
+## Datos
+
+Los libros provienen de [Open Library](https://openlibrary.org/developers/api), que no pide clave.
+
 ## Plan
 
 | Versión | Contenido |

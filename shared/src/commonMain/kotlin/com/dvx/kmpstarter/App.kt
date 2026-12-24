@@ -14,8 +14,12 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import com.dvx.kmpstarter.books.BookDetailsScreen
+import com.dvx.kmpstarter.books.BookDetailsViewModel
+import com.dvx.kmpstarter.books.SearchScreen
+import com.dvx.kmpstarter.books.SearchViewModel
 import com.dvx.kmpstarter.designsystem.AppTheme
-import com.dvx.kmpstarter.home.HomeScreen
 import com.dvx.kmpstarter.settings.Settings
 import com.dvx.kmpstarter.settings.SettingsScreen
 import com.dvx.kmpstarter.settings.SettingsViewModel
@@ -23,9 +27,15 @@ import com.dvx.kmpstarter.settings.ThemeMode
 import kotlinx.serialization.Serializable
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 @Serializable
-internal data object HomeRoute
+internal data object SearchRoute
+
+@Serializable
+internal data class BookRoute(
+    val id: String,
+)
 
 @Serializable
 internal data object SettingsRoute
@@ -68,9 +78,31 @@ private fun AppNavigation(
     viewModel: SettingsViewModel,
 ) {
     val config = koinInject<AppConfig>()
-    NavHost(navController = navController, startDestination = HomeRoute) {
-        composable<HomeRoute> {
-            HomeScreen(onOpenSettings = dropUnlessResumed { navController.navigate(SettingsRoute) })
+    NavHost(navController = navController, startDestination = SearchRoute) {
+        composable<SearchRoute> {
+            val searchViewModel = koinViewModel<SearchViewModel>()
+            val query by searchViewModel.query.collectAsStateWithLifecycle()
+            val state by searchViewModel.state.collectAsStateWithLifecycle()
+            SearchScreen(
+                query = query,
+                state = state,
+                onQueryChange = searchViewModel::onQueryChange,
+                onRetry = searchViewModel::retry,
+                onLoadNextPage = searchViewModel::loadNextPage,
+                // launchSingleTop evita abrir dos veces la pantalla con un doble toque.
+                onOpenBook = { id -> navController.navigate(BookRoute(id)) { launchSingleTop = true } },
+                onOpenSettings = dropUnlessResumed { navController.navigate(SettingsRoute) },
+            )
+        }
+        composable<BookRoute> { entry ->
+            val id = entry.toRoute<BookRoute>().id
+            val detailsViewModel = koinViewModel<BookDetailsViewModel> { parametersOf(id) }
+            val state by detailsViewModel.state.collectAsStateWithLifecycle()
+            BookDetailsScreen(
+                state = state,
+                onRetry = detailsViewModel::load,
+                onBack = dropUnlessResumed { navController.popBackStack() },
+            )
         }
         composable<SettingsRoute> {
             SettingsScreen(

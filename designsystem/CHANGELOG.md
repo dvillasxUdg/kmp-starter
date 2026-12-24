@@ -2,6 +2,13 @@
 
 La UI lleva su propio historial, separado del de la app.
 
+## [0.2.0] - 2026-12-24
+
+### Agregado
+
+- `SearchField`, `LoadingState` y `MessageState`.
+- Iconos: buscar, cerrar y libro.
+
 ## [0.1.0] - 2026-12-24
 
 ### Agregado

@@ -1,10 +1,21 @@
 <resources>
     <string name="action_back">Volver</string>
+    <string name="action_clear">Borrar búsqueda</string>
+    <string name="action_retry">Reintentar</string>
     <string name="action_settings">Ajustes</string>
-    <string name="greeting_platform">Ejecutándose en %1$s</string>
-    <string name="greeting_title">¡Hola!</string>
-    <string name="home_title">Inicio</string>
+    <string name="book_cover">Portada de %1$s</string>
+    <string name="book_no_description">Este libro no tiene descripción.</string>
+    <string name="book_published">Publicado por primera vez en %1$s</string>
+    <string name="error_connection">No pudimos conectarnos. Revisa tu conexión a internet.</string>
+    <string name="error_invalid">Recibimos una respuesta que no pudimos leer.</string>
+    <string name="error_not_found">No encontramos este libro.</string>
+    <string name="error_server">El servicio tiene problemas. Inténtalo más tarde.</string>
+    <string name="home_title">Libros</string>
+    <string name="loading">Cargando</string>
     <string name="option_system">Igual que el sistema</string>
+    <string name="search_empty">No encontramos libros para “%1$s”.</string>
+    <string name="search_hint">Buscar por título o autor</string>
+    <string name="search_start">Escribe al menos 3 letras para buscar libros.</string>
     <string name="settings_about">Acerca de</string>
     <string name="settings_language">Idioma</string>
     <string name="settings_theme">Tema</string>

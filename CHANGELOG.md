@@ -4,6 +4,18 @@ Sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [SemVer](htt
 
 ## [Sin publicar]
 
+## [0.3.0] - 2026-12-24
+
+### Agregado
+
+- Búsqueda de libros de Open Library, con carga de más resultados al llegar al final.
+- Detalle del libro con portada, autores, año y descripción.
+- Mensajes para falta de conexión, errores del servicio y búsquedas sin resultados, con opción de reintentar.
+
+### Eliminado
+
+- Pantalla de bienvenida.
+
 ## [0.2.0] - 2026-12-24
 
 ### Agregado
