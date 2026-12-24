@@ -31,8 +31,9 @@ jobs:
         run: >-
           ./gradlew --continue
           ktlintCheck
-          :shared:testAndroidHostTest
-          :androidApp:lintDebug
+          checkTranslations
+          testAndroidHostTest
+          :androidApp:lintProdDebug
           :androidApp:assembleDebug
       - name: Guardar reportes si algo falla
         if: failure()
@@ -44,7 +45,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: apk-debug
-          path: androidApp/build/outputs/apk/debug/*.apk
+          path: androidApp/build/outputs/apk/**/*.apk
           retention-days: 7
 
   ios:
@@ -61,13 +62,12 @@ jobs:
           java-version: 21
           cache: gradle
       - name: Pruebas en el simulador
-        run: ./gradlew :shared:iosSimulatorArm64Test
+        run: ./gradlew --continue iosSimulatorArm64Test
       - name: Compilar la app
         run: >-
           xcodebuild build
           -project iosApp/iosApp.xcodeproj
-          -scheme iosApp
-          -configuration Debug
+          -scheme iosApp-dev
           -destination 'generic/platform=iOS Simulator'
           -derivedDataPath build/ios
           ARCHS=arm64
@@ -78,12 +78,19 @@ jobs:
           udid=$(xcrun simctl list devices available --json \
             | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
           xcrun simctl bootstatus "$udid" -b
-          xcrun simctl install "$udid" "build/ios/Build/Products/Debug-iphonesimulator/KMP Starter.app"
-          xcrun simctl launch "$udid" com.dvx.kmpstarter
+          xcrun simctl install "$udid" "build/ios/Build/Products/DebugDev-iphonesimulator/KMP Starter Dev.app"
+          xcrun simctl launch "$udid" com.dvx.kmpstarter.dev
           sleep 15
           xcrun simctl io "$udid" screenshot captura-ios.png
           # Falla si la app se cerró después de abrir.
-          xcrun simctl spawn "$udid" launchctl list | grep com.dvx.kmpstarter
+          xcrun simctl spawn "$udid" launchctl list | grep com.dvx.kmpstarter.dev
+      - name: Revisar la configuración de prod
+        run: |
+          set -euo pipefail
+          xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp-prod -configuration Release \
+            -showBuildSettings > prod.txt
+          grep -E ' PRODUCT_BUNDLE_IDENTIFIER = com.dvx.kmpstarter$' prod.txt
+          grep -E ' APP_ENVIRONMENT = prod$' prod.txt
       - name: Guardar captura
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

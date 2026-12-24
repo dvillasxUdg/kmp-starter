@@ -4,6 +4,18 @@ Sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [SemVer](htt
 
 ## [Sin publicar]
 
+## [0.2.0] - 2026-12-24
+
+### Agregado
+
+- Módulo `designsystem` con tema, espaciado y componentes propios.
+- Tema claro, oscuro o igual que el sistema.
+- Pantalla de ajustes para elegir tema e idioma; las opciones se conservan al reiniciar.
+- Entornos `dev` y `prod`, instalables a la vez.
+- Revisión automática de traducciones en el CI.
+
+## [0.1.0] - 2026-12-24
+
 ### Agregado
 
 - Proyecto base con Compose Multiplatform para Android e iOS.

@@ -38,6 +38,19 @@ android {
         versionCode = appVersion.getProperty("CURRENT_PROJECT_VERSION").toInt()
         versionName = appVersion.getProperty("MARKETING_VERSION")
     }
+    buildFeatures {
+        buildConfig = true
+    }
+    flavorDimensions += "environment"
+    productFlavors {
+        create("dev") {
+            dimension = "environment"
+            applicationIdSuffix = ".dev"
+        }
+        create("prod") {
+            dimension = "environment"
+        }
+    }
     buildTypes {
         release {
             // R8 y la firma se configuran en la versión 0.6.

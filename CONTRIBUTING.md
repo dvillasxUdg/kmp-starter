@@ -4,7 +4,7 @@
 2. Antes de subir, ejecuta:
 
    ```shell
-   ./gradlew ktlintFormat ktlintCheck :shared:testAndroidHostTest :androidApp:lintDebug
+   ./gradlew ktlintFormat checkTranslations testAndroidHostTest :androidApp:lintProdDebug
    ```
 
 3. Abre un PR con `Closes #12` y un título en formato [Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/): `feat(books): agregar búsqueda`.

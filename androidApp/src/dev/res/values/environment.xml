@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name" translatable="false">KMP Starter Dev</string>
+    <color name="ic_launcher_background">#B3440E</color>
+</resources>

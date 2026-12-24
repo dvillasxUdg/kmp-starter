@@ -1,0 +1,5 @@
+#include "Config.xcconfig"
+
+APP_ENVIRONMENT=dev
+BUNDLE_ID=com.dvx.kmpstarter.dev
+APP_NAME=KMP Starter Dev

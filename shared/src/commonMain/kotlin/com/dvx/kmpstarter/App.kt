@@ -1,33 +1,80 @@
 package com.dvx.kmpstarter
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import com.dvx.kmpstarter.shared.resources.Res
-import com.dvx.kmpstarter.shared.resources.greeting_platform
-import com.dvx.kmpstarter.shared.resources.greeting_title
-import org.jetbrains.compose.resources.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.dropUnlessResumed
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import com.dvx.kmpstarter.designsystem.AppTheme
+import com.dvx.kmpstarter.home.HomeScreen
+import com.dvx.kmpstarter.settings.Settings
+import com.dvx.kmpstarter.settings.SettingsScreen
+import com.dvx.kmpstarter.settings.SettingsViewModel
+import com.dvx.kmpstarter.settings.ThemeMode
+import kotlinx.serialization.Serializable
+import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
+
+@Serializable
+internal data object HomeRoute
+
+@Serializable
+internal data object SettingsRoute
 
 @Composable
 fun App() {
-    MaterialTheme {
+    val viewModel = koinViewModel<SettingsViewModel>()
+    val savedSettings by viewModel.settings.collectAsStateWithLifecycle()
+    // Queda fuera de AppLocale para no perder la pantalla actual al cambiar el idioma.
+    val navController = rememberNavController()
+
+    val settings = savedSettings ?: Settings()
+    val darkTheme =
+        when (settings.theme) {
+            ThemeMode.System -> isSystemInDarkTheme()
+            ThemeMode.Light -> false
+            ThemeMode.Dark -> true
+        }
+
+    AppTheme(darkTheme = darkTheme) {
+        SystemAppearance(theme = settings.theme, darkTheme = darkTheme)
         Surface(modifier = Modifier.fillMaxSize()) {
-            Column(
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = stringResource(Res.string.greeting_title),
-                    style = MaterialTheme.typography.headlineLarge,
-                )
-                Text(text = stringResource(Res.string.greeting_platform, currentPlatform().displayName))
+            // Espera los ajustes guardados para no mostrar un instante otro idioma.
+            if (savedSettings != null) {
+                AppLocale(tag = settings.language.tag) {
+                    AppNavigation(navController, settings, viewModel)
+                }
             }
+        }
+    }
+}
+
+@Composable
+private fun AppNavigation(
+    navController: NavHostController,
+    settings: Settings,
+    viewModel: SettingsViewModel,
+) {
+    val config = koinInject<AppConfig>()
+    NavHost(navController = navController, startDestination = HomeRoute) {
+        composable<HomeRoute> {
+            HomeScreen(onOpenSettings = dropUnlessResumed { navController.navigate(SettingsRoute) })
+        }
+        composable<SettingsRoute> {
+            SettingsScreen(
+                settings = settings,
+                version = config.displayVersion,
+                onThemeChange = viewModel::setTheme,
+                onLanguageChange = viewModel::setLanguage,
+                onBack = dropUnlessResumed { navController.popBackStack() },
+            )
         }
     }
 }
