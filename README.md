@@ -7,7 +7,7 @@ Plantilla para crear apps de Android e iOS con Kotlin Multiplatform y Compose Mu
 ## Requisitos
 
 - JDK 21
-- Android Studio con el SDK de Android 37
+- Android Studio con el SDK de Android 37.1
 - Para iOS: una Mac con Xcode 26 o posterior
 
 ## Ejecutar
