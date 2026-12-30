@@ -18,7 +18,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
-class OpenLibraryRepositoryTest {
+class OpenLibraryApiTest {
     @Test
     fun readsSearchResults() =
         runTest {
@@ -81,14 +81,14 @@ class OpenLibraryRepositoryTest {
                     json("""{"numFound": 1, "docs": [{"key": "/works/OL1W", "title": "A"}]}""")
                 }
             }
-        return assertIs<ApiResult.Success<BookDetails>>(repository.details("OL1W")).value.description
+        return assertIs<ApiResult.Success<RemoteBookDetails>>(repository.details("OL1W")).value.description
     }
 
     private suspend fun error(handler: MockRequestHandleScope.(HttpRequestData) -> HttpResponseData): ApiError =
         assertIs<ApiResult.Failure>(repository(handler).search("abc", 1)).error
 
     private fun repository(handler: MockRequestHandleScope.(HttpRequestData) -> HttpResponseData) =
-        OpenLibraryRepository(
+        OpenLibraryApi(
             createHttpClient(baseUrl = OPEN_LIBRARY_URL, userAgent = "test", engine = MockEngine { handler(it) }),
         )
 

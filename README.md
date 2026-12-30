@@ -58,7 +58,7 @@ Dentro de `shared`, el código de libros vive en `books`. El resto (`network`, `
 
 ## Datos
 
-Los libros provienen de [Open Library](https://openlibrary.org/developers/api), que no pide clave.
+Los libros provienen de [Open Library](https://openlibrary.org/developers/api), que no pide clave. La app siempre lee de una base local con Room; la red solo la actualiza.
 
 ## Plan
 

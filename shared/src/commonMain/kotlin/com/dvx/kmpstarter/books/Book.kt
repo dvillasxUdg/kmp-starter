@@ -8,12 +8,20 @@ data class Book(
     val coverId: Long?,
 )
 
-data class BookPage(
-    val books: List<Book>,
-    val hasMore: Boolean,
-)
-
 data class BookDetails(
     val book: Book,
-    val description: String?,
+    val description: BookDescription?,
+    val isFavorite: Boolean,
+    val note: String,
+)
+
+/** Existe solo si ya se consultó el detalle; [text] es null cuando el libro no tiene descripción. */
+data class BookDescription(
+    val text: String?,
+)
+
+data class SearchResults(
+    val books: List<Book>,
+    val page: Int,
+    val hasMore: Boolean,
 )

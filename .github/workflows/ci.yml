@@ -35,6 +35,13 @@ jobs:
           testAndroidHostTest
           :androidApp:lintProdDebug
           :androidApp:assembleDebug
+      - name: Revisar que el esquema de la base esté en Git
+        run: |
+          if [ -n "$(git status --porcelain shared/schemas)" ]; then
+            echo "::error::El esquema cambió. Sube la versión de AppDatabase, agrega la migración y guarda el nuevo archivo."
+            git status --short shared/schemas
+            exit 1
+          fi
       - name: Guardar reportes si algo falla
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

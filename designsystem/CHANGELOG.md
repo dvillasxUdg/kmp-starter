@@ -2,6 +2,12 @@
 
 La UI lleva su propio historial, separado del de la app.
 
+## [0.3.0] - 2026-12-30
+
+### Agregado
+
+- Iconos: favorito y favorito sin marcar.
+
 ## [0.2.0] - 2026-12-24
 
 ### Agregado

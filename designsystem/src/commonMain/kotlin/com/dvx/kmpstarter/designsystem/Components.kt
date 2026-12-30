@@ -27,6 +27,8 @@ import com.dvx.kmpstarter.designsystem.resources.Res
 import com.dvx.kmpstarter.designsystem.resources.ic_back
 import com.dvx.kmpstarter.designsystem.resources.ic_book
 import com.dvx.kmpstarter.designsystem.resources.ic_close
+import com.dvx.kmpstarter.designsystem.resources.ic_favorite
+import com.dvx.kmpstarter.designsystem.resources.ic_favorite_border
 import com.dvx.kmpstarter.designsystem.resources.ic_search
 import com.dvx.kmpstarter.designsystem.resources.ic_settings
 import org.jetbrains.compose.resources.DrawableResource
@@ -36,6 +38,8 @@ object AppIcons {
     val back: DrawableResource = Res.drawable.ic_back
     val book: DrawableResource = Res.drawable.ic_book
     val close: DrawableResource = Res.drawable.ic_close
+    val favorite: DrawableResource = Res.drawable.ic_favorite
+    val favoriteBorder: DrawableResource = Res.drawable.ic_favorite_border
     val search: DrawableResource = Res.drawable.ic_search
     val settings: DrawableResource = Res.drawable.ic_settings
 }

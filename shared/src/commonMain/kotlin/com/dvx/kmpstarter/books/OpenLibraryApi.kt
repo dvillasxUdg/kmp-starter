@@ -21,9 +21,9 @@ private const val PAGE_SIZE = 20
 private const val WORK_PREFIX = "/works/"
 private const val BOOK_FIELDS = "key,title,author_name,first_publish_year,cover_i"
 
-class OpenLibraryRepository(
+class OpenLibraryApi(
     private val client: HttpClient,
-) : BooksRepository {
+) : BooksApi {
     override suspend fun search(
         query: String,
         page: Int,
@@ -36,7 +36,7 @@ class OpenLibraryRepository(
             )
         }
 
-    override suspend fun details(id: String): ApiResult<BookDetails> =
+    override suspend fun details(id: String): ApiResult<RemoteBookDetails> =
         apiCall {
             coroutineScope {
                 // La obra trae la descripción, pero no los nombres de los autores.
@@ -49,7 +49,7 @@ class OpenLibraryRepository(
                         .docs
                         .firstOrNull()
                         ?.toBook()
-                BookDetails(
+                RemoteBookDetails(
                     book =
                         book ?: Book(
                             id = id,
