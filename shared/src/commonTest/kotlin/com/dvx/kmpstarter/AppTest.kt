@@ -16,7 +16,6 @@ import androidx.compose.ui.test.waitUntilExactlyOneExists
 import com.dvx.kmpstarter.books.BooksApi
 import com.dvx.kmpstarter.books.FakeBooksApi
 import com.dvx.kmpstarter.books.book
-import com.dvx.kmpstarter.books.local.AppDatabase
 import com.dvx.kmpstarter.di.appModule
 import com.dvx.kmpstarter.network.ApiError
 import com.dvx.kmpstarter.settings.AppLanguage
@@ -29,7 +28,6 @@ import kotlinx.coroutines.flow.update
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
-import org.koin.mp.KoinPlatform.getKoin
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -125,6 +123,7 @@ class AppTest : UiTest() {
                         single { AppConfig(AppEnvironment.Dev, "1.0.0", "1") }
                         single<SettingsRepository> { repository }
                         single<BooksApi> { books }
+                        // No se cierra: la pantalla puede seguir consultándola. Vive en memoria y termina con las pruebas.
                         single { createTestDatabase(Dispatchers.Default) }
                     },
                 )
@@ -132,7 +131,6 @@ class AppTest : UiTest() {
             setContent { App() }
             waitForIdle()
             block()
-            getKoin().get<AppDatabase>().close()
         }
 
     private companion object {
