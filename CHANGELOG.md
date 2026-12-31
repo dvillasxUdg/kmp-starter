@@ -4,6 +4,14 @@ Sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [SemVer](htt
 
 ## [Sin publicar]
 
+## [0.4.0] - 2026-12-30
+
+### Agregado
+
+- Favoritos y notas por libro, disponibles sin conexión.
+- "Tu biblioteca" en la pantalla de inicio, con los libros favoritos o con notas.
+- Las búsquedas y los detalles consultados se pueden ver sin conexión.
+
 ## [0.3.0] - 2026-12-24
 
 ### Agregado

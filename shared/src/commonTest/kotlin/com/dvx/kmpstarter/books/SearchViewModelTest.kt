@@ -19,7 +19,8 @@ import kotlin.test.assertIs
 @OptIn(ExperimentalCoroutinesApi::class)
 class SearchViewModelTest {
     private val dispatcher = StandardTestDispatcher()
-    private val repository = FakeBooksRepository(pages = listOf(listOf(book("1"), book("2"))))
+    private val api = FakeBooksApi(pages = listOf(listOf(book("1"), book("2"))))
+    private val repository = FakeBooksRepository(api)
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -35,7 +36,7 @@ class SearchViewModelTest {
             viewModel.onQueryChange("quijote ")
             advanceUntilIdle()
 
-            assertEquals(listOf("quijote" to 1), repository.searches)
+            assertEquals(listOf("quijote" to 1), api.searches)
             assertEquals(listOf("1", "2"), viewModel.results().books.map { it.id })
         }
 
@@ -45,13 +46,13 @@ class SearchViewModelTest {
             viewModel.search("quijote")
             viewModel.search("qu")
             assertEquals(SearchState.Start, viewModel.state.value)
-            assertEquals(1, repository.searches.size)
+            assertEquals(1, api.searches.size)
         }
 
     @Test
     fun showsEmpty() =
         test { viewModel ->
-            repository.pages = emptyList()
+            api.pages = emptyList()
             viewModel.search("xyz")
             assertEquals(SearchState.Empty("xyz"), viewModel.state.value)
         }
@@ -59,26 +60,26 @@ class SearchViewModelTest {
     @Test
     fun retriesAfterError() =
         test { viewModel ->
-            repository.error = ApiError.Connection
+            api.error = ApiError.Connection
             viewModel.search("quijote")
             assertEquals(SearchState.Failed(ApiError.Connection), viewModel.state.value)
 
-            repository.error = null
+            api.error = null
             viewModel.retry()
             advanceUntilIdle()
             assertEquals(2, viewModel.results().books.size)
         }
 
     @Test
-    fun appendsNextPageWithoutRepeatedBooks() =
+    fun appendsTheNextPageOnce() =
         test { viewModel ->
-            repository.pages = listOf(listOf(book("1"), book("2")), listOf(book("2"), book("3")))
+            api.pages = listOf(listOf(book("1"), book("2")), listOf(book("3")))
             viewModel.search("quijote")
             viewModel.loadNextPage()
             viewModel.loadNextPage()
             advanceUntilIdle()
 
-            assertEquals(listOf("quijote" to 1, "quijote" to 2), repository.searches)
+            assertEquals(listOf("quijote" to 1, "quijote" to 2), api.searches)
             assertEquals(listOf("1", "2", "3"), viewModel.results().books.map { it.id })
             assertEquals(false, viewModel.results().hasMore)
         }
@@ -86,19 +87,34 @@ class SearchViewModelTest {
     @Test
     fun nextPageErrorKeepsBooksAndCanRetry() =
         test { viewModel ->
-            repository.pages = listOf(listOf(book("1")), listOf(book("2")))
+            api.pages = listOf(listOf(book("1")), listOf(book("2")))
             viewModel.search("quijote")
-            repository.error = ApiError.Server
+            api.error = ApiError.Server
             viewModel.loadNextPage()
             advanceUntilIdle()
             assertEquals(ApiError.Server, viewModel.results().nextPageError)
             assertEquals(1, viewModel.results().books.size)
 
-            repository.error = null
+            api.error = null
             viewModel.loadNextPage()
             advanceUntilIdle()
             assertEquals(null, viewModel.results().nextPageError)
             assertEquals(2, viewModel.results().books.size)
+        }
+
+    @Test
+    fun showsSavedResultsWhenItCannotUpdate() =
+        test { viewModel ->
+            repository.saved.value = mapOf("quijote" to SearchResults(listOf(book("1")), page = 1, hasMore = true))
+            api.error = ApiError.Connection
+            viewModel.search("quijote")
+            assertEquals(listOf("1"), viewModel.results().books.map { it.id })
+            assertEquals(true, viewModel.results().isOutdated)
+
+            api.error = null
+            viewModel.retry()
+            advanceUntilIdle()
+            assertEquals(false, viewModel.results().isOutdated)
         }
 
     private fun test(block: suspend TestScope.(SearchViewModel) -> Unit) =

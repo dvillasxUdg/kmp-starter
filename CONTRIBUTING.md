@@ -17,6 +17,12 @@ La versión vive solo en `version.xcconfig`, y la leen Android e iOS:
 - `MARKETING_VERSION`: la que ve el usuario (SemVer).
 - `CURRENT_PROJECT_VERSION`: número de build; siempre aumenta.
 
+## Cambios en la base de datos
+
+1. Sube `version` en `AppDatabase` y agrega la migración.
+2. Compila y sube a Git el nuevo archivo de `shared/schemas`.
+3. **No modifiques los esquemas ya publicados:** `MigrationTest` los usa para comprobar que se conserven los datos de quienes actualizan.
+
 ## Decisiones técnicas
 
 Las decisiones difíciles de revertir se registran en `docs/adr/`.

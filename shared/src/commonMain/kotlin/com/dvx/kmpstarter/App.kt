@@ -83,9 +83,11 @@ private fun AppNavigation(
             val searchViewModel = koinViewModel<SearchViewModel>()
             val query by searchViewModel.query.collectAsStateWithLifecycle()
             val state by searchViewModel.state.collectAsStateWithLifecycle()
+            val library by searchViewModel.library.collectAsStateWithLifecycle()
             SearchScreen(
                 query = query,
                 state = state,
+                library = library,
                 onQueryChange = searchViewModel::onQueryChange,
                 onRetry = searchViewModel::retry,
                 onLoadNextPage = searchViewModel::loadNextPage,
@@ -101,6 +103,8 @@ private fun AppNavigation(
             BookDetailsScreen(
                 state = state,
                 onRetry = detailsViewModel::load,
+                onFavoriteChange = detailsViewModel::setFavorite,
+                onNoteChange = detailsViewModel::setNote,
                 onBack = dropUnlessResumed { navController.popBackStack() },
             )
         }

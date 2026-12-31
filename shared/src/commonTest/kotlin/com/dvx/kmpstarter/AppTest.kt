@@ -4,6 +4,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -12,23 +13,20 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.waitUntilExactlyOneExists
-import com.dvx.kmpstarter.books.BookDetailsViewModel
-import com.dvx.kmpstarter.books.BooksRepository
-import com.dvx.kmpstarter.books.FakeBooksRepository
-import com.dvx.kmpstarter.books.SearchViewModel
+import com.dvx.kmpstarter.books.BooksApi
+import com.dvx.kmpstarter.books.FakeBooksApi
 import com.dvx.kmpstarter.books.book
+import com.dvx.kmpstarter.di.appModule
 import com.dvx.kmpstarter.network.ApiError
 import com.dvx.kmpstarter.settings.AppLanguage
 import com.dvx.kmpstarter.settings.Settings
 import com.dvx.kmpstarter.settings.SettingsRepository
-import com.dvx.kmpstarter.settings.SettingsViewModel
 import com.dvx.kmpstarter.settings.ThemeMode
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
-import org.koin.core.module.dsl.viewModel
-import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -37,7 +35,7 @@ import kotlin.test.assertEquals
 @OptIn(ExperimentalTestApi::class)
 class AppTest : UiTest() {
     private val repository = FakeSettingsRepository(Settings(language = AppLanguage.English))
-    private val books = FakeBooksRepository(pages = listOf(listOf(book("OL1W", title = "Don Quijote"))))
+    private val books = FakeBooksApi(pages = listOf(listOf(book("OL1W", title = "Don Quijote"))))
 
     @AfterTest
     fun stop() = stopKoin()
@@ -70,7 +68,7 @@ class AppTest : UiTest() {
         runApp {
             searchFor("quijote")
             onNodeWithText("Don Quijote").performClick()
-            waitUntilExactlyOneExists(hasText("Descripción de Don Quijote"))
+            waitUntilExactlyOneExists(hasText("Descripción de Don Quijote"), TIMEOUT_MS)
 
             onNodeWithContentDescription("Back").performClick()
             waitUntilExactlyOneExists(hasText("Don Quijote"))
@@ -89,6 +87,28 @@ class AppTest : UiTest() {
         }
     }
 
+    @Test
+    fun savesFavoritesAndNotesInAirplaneMode() =
+        runApp {
+            searchFor("quijote")
+            books.error = ApiError.Connection
+
+            // La descripción falta, pero el libro ya está guardado y se puede usar.
+            onNodeWithText("Don Quijote").performClick()
+            waitUntilExactlyOneExists(hasContentDescription("Add to favorites"), TIMEOUT_MS)
+            onNodeWithContentDescription("Add to favorites").performClick()
+            waitUntilExactlyOneExists(hasContentDescription("Remove from favorites"), TIMEOUT_MS)
+            onNode(hasSetTextAction()).performTextInput("Leer en enero")
+
+            onNodeWithContentDescription("Back").performClick()
+            waitUntilExactlyOneExists(hasContentDescription("Clear search"), TIMEOUT_MS)
+            onNodeWithContentDescription("Clear search").performClick()
+            waitUntilExactlyOneExists(hasText("Your library"), TIMEOUT_MS)
+
+            onNodeWithText("Don Quijote").performClick()
+            waitUntilExactlyOneExists(hasText("Leer en enero"), TIMEOUT_MS)
+        }
+
     private fun ComposeUiTest.searchFor(text: String) {
         onNode(hasSetTextAction()).performTextInput(text)
         waitUntilExactlyOneExists(hasText("Don Quijote"), TIMEOUT_MS)
@@ -98,13 +118,13 @@ class AppTest : UiTest() {
         runComposeUiTest {
             startKoin {
                 modules(
+                    appModule,
                     module {
                         single { AppConfig(AppEnvironment.Dev, "1.0.0", "1") }
                         single<SettingsRepository> { repository }
-                        single<BooksRepository> { books }
-                        viewModelOf(::SettingsViewModel)
-                        viewModelOf(::SearchViewModel)
-                        viewModel { (id: String) -> BookDetailsViewModel(id, get()) }
+                        single<BooksApi> { books }
+                        // No se cierra: la pantalla puede seguir consultándola. Vive en memoria y termina con las pruebas.
+                        single { createTestDatabase(Dispatchers.Default) }
                     },
                 )
             }

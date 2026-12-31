@@ -4,11 +4,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -23,20 +25,24 @@ import com.dvx.kmpstarter.designsystem.AppScaffold
 import com.dvx.kmpstarter.designsystem.LoadingState
 import com.dvx.kmpstarter.designsystem.MessageState
 import com.dvx.kmpstarter.designsystem.Spacing
-import com.dvx.kmpstarter.network.ApiResult
 import com.dvx.kmpstarter.shared.resources.Res
 import com.dvx.kmpstarter.shared.resources.action_back
+import com.dvx.kmpstarter.shared.resources.action_favorite_add
+import com.dvx.kmpstarter.shared.resources.action_favorite_remove
 import com.dvx.kmpstarter.shared.resources.action_retry
 import com.dvx.kmpstarter.shared.resources.book_cover
 import com.dvx.kmpstarter.shared.resources.book_no_description
 import com.dvx.kmpstarter.shared.resources.book_published
 import com.dvx.kmpstarter.shared.resources.loading
+import com.dvx.kmpstarter.shared.resources.note_label
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun BookDetailsScreen(
-    state: ApiResult<BookDetails>?,
+    state: BookDetailsState,
     onRetry: () -> Unit,
+    onFavoriteChange: (Boolean) -> Unit,
+    onNoteChange: (String) -> Unit,
     onBack: () -> Unit,
 ) {
     AppScaffold(
@@ -48,37 +54,64 @@ fun BookDetailsScreen(
                 onClick = onBack,
             )
         },
+        actions = {
+            state.details?.let { FavoriteButton(it.isFavorite, onFavoriteChange) }
+        },
     ) { padding ->
         Column(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(padding),
+                    .padding(padding)
+                    .imePadding()
+                    .verticalScroll(rememberScrollState()),
         ) {
-            when (state) {
-                null -> {
-                    LoadingState(stringResource(Res.string.loading))
-                }
-
-                is ApiResult.Failure -> {
-                    MessageState(
-                        message = state.error.message(),
-                        actionLabel = stringResource(Res.string.action_retry),
-                        onAction = onRetry,
-                    )
-                }
-
-                is ApiResult.Success -> {
-                    Details(state.value)
-                }
+            if (state.details == null) {
+                LoadStatus(state, onRetry)
+            } else {
+                Details(state.details, state, onRetry, onNoteChange)
             }
         }
     }
 }
 
 @Composable
-private fun Details(details: BookDetails) {
+private fun FavoriteButton(
+    isFavorite: Boolean,
+    onFavoriteChange: (Boolean) -> Unit,
+) {
+    AppIconButton(
+        icon = if (isFavorite) AppIcons.favorite else AppIcons.favoriteBorder,
+        contentDescription =
+            stringResource(if (isFavorite) Res.string.action_favorite_remove else Res.string.action_favorite_add),
+        onClick = { onFavoriteChange(!isFavorite) },
+    )
+}
+
+/** Carga o error de lo que todavía no está guardado en el dispositivo. */
+@Composable
+private fun LoadStatus(
+    state: BookDetailsState,
+    onRetry: () -> Unit,
+) {
+    if (state.error != null) {
+        MessageState(
+            message = state.error.message(),
+            actionLabel = stringResource(Res.string.action_retry),
+            onAction = onRetry,
+        )
+    } else {
+        LoadingState(stringResource(Res.string.loading))
+    }
+}
+
+@Composable
+private fun Details(
+    details: BookDetails,
+    state: BookDetailsState,
+    onRetry: () -> Unit,
+    onNoteChange: (String) -> Unit,
+) {
     val book = details.book
     Column(
         verticalArrangement = Arrangement.spacedBy(Spacing.medium),
@@ -107,9 +140,20 @@ private fun Details(details: BookDetails) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Text(
-            text = details.description ?: stringResource(Res.string.book_no_description),
+        OutlinedTextField(
+            value = details.note,
+            onValueChange = onNoteChange,
+            label = { Text(stringResource(Res.string.note_label)) },
+            minLines = 2,
             modifier = Modifier.fillMaxWidth(),
         )
+        if (details.description != null) {
+            Text(
+                text = details.description.text ?: stringResource(Res.string.book_no_description),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        } else {
+            LoadStatus(state, onRetry)
+        }
     }
 }

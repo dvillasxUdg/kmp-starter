@@ -24,15 +24,18 @@ import com.dvx.kmpstarter.designsystem.AppScaffold
 import com.dvx.kmpstarter.designsystem.LoadingState
 import com.dvx.kmpstarter.designsystem.MessageState
 import com.dvx.kmpstarter.designsystem.SearchField
+import com.dvx.kmpstarter.designsystem.SectionTitle
 import com.dvx.kmpstarter.designsystem.Spacing
 import com.dvx.kmpstarter.shared.resources.Res
 import com.dvx.kmpstarter.shared.resources.action_clear
 import com.dvx.kmpstarter.shared.resources.action_retry
 import com.dvx.kmpstarter.shared.resources.action_settings
 import com.dvx.kmpstarter.shared.resources.home_title
+import com.dvx.kmpstarter.shared.resources.library_title
 import com.dvx.kmpstarter.shared.resources.loading
 import com.dvx.kmpstarter.shared.resources.search_empty
 import com.dvx.kmpstarter.shared.resources.search_hint
+import com.dvx.kmpstarter.shared.resources.search_saved
 import com.dvx.kmpstarter.shared.resources.search_start
 import org.jetbrains.compose.resources.stringResource
 
@@ -40,6 +43,7 @@ import org.jetbrains.compose.resources.stringResource
 fun SearchScreen(
     query: String,
     state: SearchState,
+    library: List<Book>,
     onQueryChange: (String) -> Unit,
     onRetry: () -> Unit,
     onLoadNextPage: () -> Unit,
@@ -66,7 +70,7 @@ fun SearchScreen(
             )
             when (state) {
                 SearchState.Start -> {
-                    MessageState(stringResource(Res.string.search_start))
+                    Library(library, onOpenBook)
                 }
 
                 SearchState.Loading -> {
@@ -86,7 +90,7 @@ fun SearchScreen(
                 }
 
                 is SearchState.Results -> {
-                    BookList(state, onLoadNextPage, onOpenBook)
+                    BookList(state, onRetry, onLoadNextPage, onOpenBook)
                 }
             }
         }
@@ -94,12 +98,39 @@ fun SearchScreen(
 }
 
 @Composable
+private fun Library(
+    books: List<Book>,
+    onOpenBook: (String) -> Unit,
+) {
+    if (books.isEmpty()) {
+        MessageState(stringResource(Res.string.search_start))
+        return
+    }
+    LazyColumn(modifier = Modifier.fillMaxSize()) {
+        item { SectionTitle(stringResource(Res.string.library_title)) }
+        items(items = books, key = { it.id }) { book ->
+            BookRow(book = book, onClick = { onOpenBook(book.id) })
+        }
+    }
+}
+
+@Composable
 private fun BookList(
     state: SearchState.Results,
+    onRetry: () -> Unit,
     onLoadNextPage: () -> Unit,
     onOpenBook: (String) -> Unit,
 ) {
     LazyColumn(modifier = Modifier.fillMaxSize()) {
+        if (state.isOutdated) {
+            item {
+                MessageState(
+                    message = stringResource(Res.string.search_saved),
+                    actionLabel = stringResource(Res.string.action_retry),
+                    onAction = onRetry,
+                )
+            }
+        }
         items(items = state.books, key = { it.id }) { book ->
             BookRow(book = book, onClick = { onOpenBook(book.id) })
         }
@@ -111,10 +142,12 @@ private fun BookList(
                     onAction = onLoadNextPage,
                 )
             }
-        } else if (state.hasMore) {
+        } else if (state.hasMore && !state.isOutdated) {
             item {
                 // Este elemento solo existe al llegar al final de la lista.
-                LaunchedEffect(state.page) { onLoadNextPage() }
+                LaunchedEffect(state.page, state.isLoadingMore) {
+                    if (!state.isLoadingMore) onLoadNextPage()
+                }
                 LoadingState(stringResource(Res.string.loading))
             }
         }

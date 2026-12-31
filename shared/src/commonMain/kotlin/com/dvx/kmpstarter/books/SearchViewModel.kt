@@ -3,10 +3,11 @@ package com.dvx.kmpstarter.books
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dvx.kmpstarter.network.ApiError
-import com.dvx.kmpstarter.network.ApiResult
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -35,6 +37,9 @@ sealed interface SearchState {
         val books: List<Book>,
         val page: Int,
         val hasMore: Boolean,
+        /** Son resultados guardados que no se pudieron actualizar. */
+        val isOutdated: Boolean = false,
+        val isLoadingMore: Boolean = false,
         val nextPageError: ApiError? = null,
     ) : SearchState
 }
@@ -48,7 +53,11 @@ class SearchViewModel(
     private val _state = MutableStateFlow<SearchState>(SearchState.Start)
     val state: StateFlow<SearchState> = _state.asStateFlow()
 
+    val library: StateFlow<List<Book>> =
+        repository.observeLibrary().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
     private val attempts = MutableStateFlow(0)
+    private val nextPage = MutableStateFlow(NextPage())
     private var nextPageJob: Job? = null
 
     init {
@@ -71,52 +80,77 @@ class SearchViewModel(
 
     fun loadNextPage() {
         val current = _state.value as? SearchState.Results ?: return
-        if (!current.hasMore || nextPageJob?.isActive == true) return
+        if (!current.hasMore || nextPage.value.isLoading) return
+        nextPage.value = NextPage(isLoading = true)
         nextPageJob =
             viewModelScope.launch {
-                _state.value = current.copy(nextPageError = null)
-                val page = current.page + 1
-                _state.value =
-                    when (val result = repository.search(current.query, page)) {
-                        is ApiResult.Failure -> {
-                            current.copy(nextPageError = result.error)
-                        }
-
-                        is ApiResult.Success -> {
-                            current.copy(
-                                // La API puede repetir libros entre páginas.
-                                books = (current.books + result.value.books).distinctBy { it.id },
-                                page = page,
-                                hasMore = result.value.hasMore,
-                                nextPageError = null,
-                            )
-                        }
-                    }
+                nextPage.value = NextPage(error = repository.loadNextPage(current.query))
             }
     }
 
     private suspend fun search(query: String) {
         nextPageJob?.cancel()
+        nextPage.value = NextPage()
         if (query.length < MIN_QUERY_LENGTH) {
             _state.value = SearchState.Start
             return
         }
         _state.value = SearchState.Loading
-        _state.value =
-            when (val result = repository.search(query, page = 1)) {
-                is ApiResult.Failure -> {
-                    SearchState.Failed(result.error)
-                }
+        coroutineScope {
+            val refresh = MutableStateFlow<Refresh>(Refresh.Running)
+            launch { refresh.value = Refresh.Done(repository.refreshSearch(query)) }
+            combine(repository.observeSearch(query), refresh, nextPage) { results, status, next ->
+                toState(query, results, status, next)
+            }.collect { _state.value = it }
+        }
+    }
 
-                is ApiResult.Success -> {
-                    val books = result.value.books.distinctBy { it.id }
-                    if (books.isEmpty()) {
-                        SearchState.Empty(query)
-                    } else {
-                        SearchState.Results(query, books, page = 1, hasMore = result.value.hasMore)
-                    }
-                }
+    private fun toState(
+        query: String,
+        results: SearchResults?,
+        refresh: Refresh,
+        nextPage: NextPage,
+    ): SearchState {
+        val error = (refresh as? Refresh.Done)?.error
+        return when {
+            !results?.books.isNullOrEmpty() -> {
+                SearchState.Results(
+                    query = query,
+                    books = results.books,
+                    page = results.page,
+                    // Durante la actualización no se piden más páginas: la primera las reemplazaría.
+                    hasMore = results.hasMore && refresh is Refresh.Done,
+                    isOutdated = error != null,
+                    isLoadingMore = nextPage.isLoading,
+                    nextPageError = nextPage.error,
+                )
             }
+
+            error != null -> {
+                SearchState.Failed(error)
+            }
+
+            results == null || refresh is Refresh.Running -> {
+                SearchState.Loading
+            }
+
+            else -> {
+                SearchState.Empty(query)
+            }
+        }
+    }
+
+    private data class NextPage(
+        val isLoading: Boolean = false,
+        val error: ApiError? = null,
+    )
+
+    private sealed interface Refresh {
+        data object Running : Refresh
+
+        data class Done(
+            val error: ApiError?,
+        ) : Refresh
     }
 
     private companion object {
